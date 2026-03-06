@@ -763,6 +763,7 @@
         <div id="walletScreen" class="hidden">
             <div class="main-tabs">
                 <button class="main-tab active" onclick="switchMainTab('wallet')">钱包</button>
+                <button class="main-tab" onclick="switchMainTab('history')">记录</button>
                 <button class="main-tab" onclick="switchMainTab('nft')">NFT</button>
             </div>
 
@@ -815,6 +816,21 @@
                     <div class="btn-group">
                         <button class="btn btn-secondary" onclick="showModal('exportModal')">导出私钥</button>
                         <button class="btn btn-secondary" onclick="disconnectWallet()">退出钱包</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Tab Content -->
+            <div id="historyTabContent" class="hidden">
+                <div class="card">
+                    <div class="card-title">交易记录</div>
+                    <div id="historyList">
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <p>暂无交易记录</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1207,6 +1223,9 @@
                 await tx.wait();
                 showAlert(alertDiv, `交易成功！Hash: ${tx.hash.slice(0, 20)}...`, 'success');
                 
+                // Save transaction to history
+                saveTransaction(tx.hash, toAddress, amount);
+                
                 document.getElementById('sendToAddress').value = '';
                 document.getElementById('sendAmount').value = '';
                 refreshBalance();
@@ -1273,10 +1292,18 @@
             if (tab === 'wallet') {
                 tabs[0].classList.add('active');
                 document.getElementById('walletTabContent').classList.remove('hidden');
+                document.getElementById('historyTabContent').classList.add('hidden');
                 document.getElementById('nftTabContent').classList.add('hidden');
-            } else {
+            } else if (tab === 'history') {
                 tabs[1].classList.add('active');
                 document.getElementById('walletTabContent').classList.add('hidden');
+                document.getElementById('historyTabContent').classList.remove('hidden');
+                document.getElementById('nftTabContent').classList.add('hidden');
+                loadHistory();
+            } else {
+                tabs[2].classList.add('active');
+                document.getElementById('walletTabContent').classList.add('hidden');
+                document.getElementById('historyTabContent').classList.add('hidden');
                 document.getElementById('nftTabContent').classList.remove('hidden');
             }
         }
@@ -1696,6 +1723,63 @@
                 btn.disabled = false;
                 btn.textContent = '确认转移';
             }
+        }
+
+        // Save transaction to localStorage
+        function saveTransaction(txHash, toAddress, amount) {
+            const historyKey = `txHistory_${wallet.address}`;
+            let history = JSON.parse(localStorage.getItem(historyKey) || '[]');
+            
+            history.unshift({
+                hash: txHash,
+                to: toAddress,
+                amount: amount,
+                timestamp: new Date().toISOString()
+            });
+            
+            // Keep only last 50 transactions
+            if (history.length > 50) {
+                history = history.slice(0, 50);
+            }
+            
+            localStorage.setItem(historyKey, JSON.stringify(history));
+        }
+
+        // Load and display history
+        function loadHistory() {
+            if (!wallet) return;
+            
+            const historyKey = `txHistory_${wallet.address}`;
+            const history = JSON.parse(localStorage.getItem(historyKey) || '[]');
+            const container = document.getElementById('historyList');
+            
+            if (history.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <p>暂无交易记录</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = history.map(tx => `
+                <div class="contract-item" style="flex-direction: column; align-items: flex-start; gap: 8px;">
+                    <div style="display: flex; justify-content: space-between; width: 100%;">
+                        <span style="font-weight: 600; font-size: 14px; color: #ef4444;">发送 -${tx.amount} CCX</span>
+                        <span style="font-size: 12px; color: #94a3b8;">${new Date(tx.timestamp).toLocaleDateString()}</span>
+                    </div>
+                    <div style="font-size: 12px; color: #94a3b8; word-break: break-all;">To: ${tx.to}</div>
+                    <div style="font-size: 11px; font-family: monospace; color: #00d4ff; cursor: pointer;" onclick="viewTx('${tx.hash}')">${tx.hash.slice(0, 20)}...</div>
+                </div>
+            `).join('');
+        }
+
+        // View transaction on explorer
+        function viewTx(hash) {
+            window.open(`https://codecoinx.cc/tx/${hash}`, '_blank');
         }
 
         // Auto-load wallet from localStorage
