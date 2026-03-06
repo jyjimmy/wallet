@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#7c3aed">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="CodeCoinX">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>CodeCoinX 钱包</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 30px 0;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .card-title {
+            font-size: 14px;
+            color: #94a3b8;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .balance-display {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .balance-usd {
+            color: #94a3b8;
+            font-size: 16px;
+        }
+
+        .address-box {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px 16px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .address-text {
+            font-family: monospace;
+            font-size: 13px;
+            color: #e2e8f0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .copy-btn {
+            background: rgba(124, 58, 237, 0.3);
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            background: rgba(124, 58, 237, 0.5);
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn-group-3 {
+            grid-template-columns: 1fr 1fr 1fr;
+        }
+
+        .btn-group-4 {
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+        }
+
+        .btn {
+            padding: 14px 20px;
+            border-radius: 12px;
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #7c3aed, #00d4ff);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(124, 58, 237, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-receive {
+            background: linear-gradient(135deg, #22c55e, #10b981);
+            color: #fff;
+        }
+
+        .btn-receive:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(34, 197, 94, 0.4);
+        }
+
+        .btn-scan {
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+            color: #fff;
+        }
+
+        .btn-scan:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(245, 158, 11, 0.4);
+        }
+
+        .btn-nft {
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+            color: #fff;
+        }
+
+        .btn-nft:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(245, 158, 11, 0.4);
+        }
+
+        .btn-full {
+            grid-column: 1 / -1;
+        }
+
+        .btn-small {
+            padding: 10px 14px;
+            font-size: 13px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 15px;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #7c3aed;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: monospace;
+        }
+
+        .input-with-btn {
+            display: flex;
+            gap: 8px;
+        }
+
+        .input-with-btn input {
+            flex: 1;
+        }
+
+        .input-btn {
+            background: rgba(245, 158, 11, 0.3);
+            border: none;
+            padding: 14px;
+            border-radius: 10px;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .input-btn:hover {
+            background: rgba(245, 158, 11, 0.5);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #1a1a2e;
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 420px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-content.wide {
+            max-width: 600px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .modal-header h2 {
+            font-size: 20px;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .close-btn:hover {
+            color: #fff;
+        }
+
+        .network-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: rgba(0, 212, 255, 0.1);
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+        .network-dot {
+            width: 8px;
+            height: 8px;
+            background: #00d4ff;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .alert {
+            padding: 14px 18px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+
+        .alert-success {
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #22c55e;
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+        }
+
+        .mnemonic-display {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 16px;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 14px;
+            line-height: 1.8;
+            word-break: break-word;
+            margin-bottom: 16px;
+        }
+
+        .warning-box {
+            background: rgba(234, 179, 8, 0.1);
+            border: 1px solid rgba(234, 179, 8, 0.3);
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+
+        .warning-box p {
+            color: #eab308;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: rgba(255, 255, 255, 0.05);
+            color: #94a3b8;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background: rgba(124, 58, 237, 0.3);
+            color: #fff;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #welcomeScreen {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        #welcomeScreen h2 {
+            margin-bottom: 16px;
+            font-size: 24px;
+        }
+
+        #welcomeScreen p {
+            color: #94a3b8;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .icon-svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* NFT Styles */
+        .nft-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .nft-card {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .nft-card:hover {
+            transform: translateY(-4px);
+            border-color: #7c3aed;
+        }
+
+        .nft-image {
+            width: 100%;
+            aspect-ratio: 1;
+            object-fit: cover;
+            background: linear-gradient(135deg, #2d1b69, #11998e);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+        }
+
+        .nft-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .nft-info {
+            padding: 12px;
+        }
+
+        .nft-name {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .nft-id {
+            color: #94a3b8;
+            font-size: 12px;
+            font-family: monospace;
+        }
+
+        .nft-collection-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .nft-collection-name {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .nft-count {
+            background: rgba(124, 58, 237, 0.3);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #94a3b8;
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .contract-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .contract-info {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .contract-name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .contract-address {
+            color: #94a3b8;
+            font-size: 11px;
+            font-family: monospace;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .loading-spinner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #7c3aed;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .main-tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 4px;
+            border-radius: 12px;
+        }
+
+        .main-tab {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            color: #94a3b8;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .main-tab.active {
+            background: rgba(124, 58, 237, 0.5);
+            color: #fff;
+        }
+
+        .nft-detail-image {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #2d1b69, #11998e);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nft-detail-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .nft-detail-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .nft-detail-collection {
+            color: #94a3b8;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .nft-attribute {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .nft-attribute-label {
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .nft-attribute-value {
+            font-size: 13px;
+            font-family: monospace;
+        }
+
+        /* QR Code Styles */
+        .qr-container {
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            background: #fff;
+            border-radius: 16px;
+            margin-bottom: 20px;
+        }
+
+        .qr-container canvas,
+        .qr-container img {
+            display: block !important;
+        }
+
+        .receive-address {
+            text-align: center;
+            font-family: monospace;
+            font-size: 12px;
+            color: #94a3b8;
+            word-break: break-all;
+            margin-bottom: 16px;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+        }
+
+        /* Scanner Styles */
+        .scanner-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            background: #000;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .scanner-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .scanner-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .scanner-frame {
+            width: 70%;
+            height: 70%;
+            border: 3px solid #00d4ff;
+            border-radius: 20px;
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
+            animation: scan-pulse 2s infinite;
+        }
+
+        @keyframes scan-pulse {
+            0%, 100% { border-color: #00d4ff; }
+            50% { border-color: #7c3aed; }
+        }
+
+        .scan-hint {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 13px;
+            margin-bottom: 16px;
+        }
+
+        .scan-result {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+
+        .scan-result .form-group {
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>CodeCoinX 钱包</h1>
+            <div class="network-info">
+                <span class="network-dot"></span>
+                <span>Chain ID: 12511</span>
+            </div>
+        </div>
+
+        <!-- Welcome Screen -->
+        <div id="welcomeScreen" class="card">
+            <h2>欢迎使用 CodeCoinX 钱包</h2>
+            <p>安全、简洁的区块链钱包<br>支持代币与 NFT 管理</p>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="showModal('createModal')">
+                    <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                    创建钱包
+                </button>
+                <button class="btn btn-secondary" onclick="showModal('importModal')">
+                    <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                    </svg>
+                    导入钱包
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Wallet Screen -->
+        <div id="walletScreen" class="hidden">
+            <div class="main-tabs">
+                <button class="main-tab active" onclick="switchMainTab('wallet')">钱包</button>
+                <button class="main-tab" onclick="switchMainTab('nft')">NFT</button>
+            </div>
+
+            <!-- Wallet Tab Content -->
+            <div id="walletTabContent">
+                <div class="card">
+                    <div class="card-title">余额</div>
+                    <div class="balance-display" id="balanceDisplay">0.0000</div>
+                    <div class="balance-usd">CCX</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">钱包地址</div>
+                    <div class="address-box">
+                        <span class="address-text" id="addressDisplay">0x...</span>
+                        <button class="copy-btn" onclick="copyAddress()">复制</button>
+                    </div>
+                    <div class="btn-group btn-group-4">
+                        <button class="btn btn-primary btn-small" onclick="showModal('sendModal')">
+                            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                            </svg>
+                            发送
+                        </button>
+                        <button class="btn btn-receive btn-small" onclick="showReceiveModal()">
+                            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                            </svg>
+                            收款
+                        </button>
+                        <button class="btn btn-scan btn-small" onclick="showScanModal()">
+                            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M23 19a2 2 0 0 1-2 2h-3v-2h3v-3h2zM1 19v-3h2v3h3v2H3a2 2 0 0 1-2-2zM23 5V3a2 2 0 0 0-2-2h-3v2h3v3zM3 5V3h3V1H3a2 2 0 0 0-2 2v3z"/>
+                                <rect x="5" y="5" width="14" height="14" rx="1"/>
+                            </svg>
+                            扫码
+                        </button>
+                        <button class="btn btn-secondary btn-small" onclick="refreshBalance()">
+                            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M23 4v6h-6M1 20v-6h6"/>
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                            </svg>
+                            刷新
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">快捷操作</div>
+                    <div class="btn-group">
+                        <button class="btn btn-secondary" onclick="showModal('exportModal')">导出私钥</button>
+                        <button class="btn btn-secondary" onclick="disconnectWallet()">退出钱包</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NFT Tab Content -->
+            <div id="nftTabContent" class="hidden">
+                <div class="card">
+                    <div class="card-title">NFT 合约管理</div>
+                    <button class="btn btn-nft btn-full" onclick="showModal('addNftModal')" style="margin-top: 12px;">
+                        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        添加 NFT 合约
+                    </button>
+                    <div id="contractList" style="margin-top: 16px;"></div>
+                </div>
+
+                <div class="card">
+                    <div class="nft-collection-header">
+                        <span class="card-title" style="margin-bottom: 0;">我的 NFT</span>
+                        <button class="btn btn-secondary btn-small" onclick="refreshAllNFTs()">刷新</button>
+                    </div>
+                    <div id="nftList">
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <path d="M21 15l-5-5L5 21"/>
+                            </svg>
+                            <p>暂无 NFT</p>
+                            <p style="font-size: 12px;">添加 NFT 合约地址来查看您的收藏</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Wallet Modal -->
+    <div id="createModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>创建新钱包</h2>
+                <button class="close-btn" onclick="hideModal('createModal')">&times;</button>
+            </div>
+            <div id="createStep1">
+                <p style="color: #94a3b8; margin-bottom: 20px;">点击下方按钮生成一个新钱包，请务必保存好助记词。</p>
+                <button class="btn btn-primary btn-full" onclick="createNewWallet()">生成钱包</button>
+            </div>
+            <div id="createStep2" class="hidden">
+                <div class="warning-box">
+                    <p>⚠️ 请将以下助记词抄写并保存在安全的地方。任何拥有此助记词的人都可以访问您的资金！</p>
+                </div>
+                <div class="mnemonic-display" id="mnemonicDisplay"></div>
+                <button class="btn btn-primary btn-full" onclick="confirmMnemonic()">我已安全保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Wallet Modal -->
+    <div id="importModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>导入钱包</h2>
+                <button class="close-btn" onclick="hideModal('importModal')">&times;</button>
+            </div>
+            <div class="tab-buttons">
+                <button class="tab-btn active" onclick="switchImportTab('mnemonic')">助记词</button>
+                <button class="tab-btn" onclick="switchImportTab('privateKey')">私钥</button>
+            </div>
+            <div id="importMnemonic">
+                <div class="form-group">
+                    <label>输入助记词（12或24个单词，用空格分隔）</label>
+                    <textarea id="importMnemonicInput" placeholder="word1 word2 word3 ..."></textarea>
+                </div>
+                <button class="btn btn-primary btn-full" onclick="importFromMnemonic()">导入</button>
+            </div>
+            <div id="importPrivateKey" class="hidden">
+                <div class="form-group">
+                    <label>输入私钥</label>
+                    <input type="password" id="importPrivateKeyInput" placeholder="0x...">
+                </div>
+                <button class="btn btn-primary btn-full" onclick="importFromPrivateKey()">导入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Send Modal -->
+    <div id="sendModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>发送 CCX</h2>
+                <button class="close-btn" onclick="hideModal('sendModal')">&times;</button>
+            </div>
+            <div id="sendAlert"></div>
+            <div class="form-group">
+                <label>接收地址</label>
+                <div class="input-with-btn">
+                    <input type="text" id="sendToAddress" placeholder="0x...">
+                    <button class="input-btn" onclick="scanForSend()" title="扫描二维码">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M23 19a2 2 0 0 1-2 2h-3v-2h3v-3h2zM1 19v-3h2v3h3v2H3a2 2 0 0 1-2-2zM23 5V3a2 2 0 0 0-2-2h-3v2h3v3zM3 5V3h3V1H3a2 2 0 0 0-2 2v3z"/>
+                            <rect x="5" y="5" width="14" height="14" rx="1"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>金额 (CCX)</label>
+                <input type="number" id="sendAmount" placeholder="0.0" step="0.0001">
+            </div>
+            <button class="btn btn-primary btn-full" id="sendBtn" onclick="sendTransaction()">确认发送</button>
+        </div>
+    </div>
+
+    <!-- Receive QR Modal -->
+    <div id="receiveModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>收款二维码</h2>
+                <button class="close-btn" onclick="hideModal('receiveModal')">&times;</button>
+            </div>
+            <div class="qr-container" id="qrcodeDisplay"></div>
+            <div class="receive-address" id="receiveAddressDisplay">0x...</div>
+            <button class="btn btn-secondary btn-full" onclick="copyAddress()">复制地址</button>
+        </div>
+    </div>
+
+    <!-- Scan Modal -->
+    <div id="scanModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>扫描二维码</h2>
+                <button class="close-btn" onclick="closeScanModal()">&times;</button>
+            </div>
+            <div id="scanAlert"></div>
+            <div class="scanner-container">
+                <video id="scannerVideo" class="scanner-video" autoplay playsinline></video>
+                <div class="scanner-overlay">
+                    <div class="scanner-frame"></div>
+                </div>
+            </div>
+            <canvas id="scannerCanvas" class="hidden"></canvas>
+            <p class="scan-hint">将二维码置于框内自动识别</p>
+            <div class="scan-result hidden" id="scanResult">
+                <div class="form-group">
+                    <label>扫描结果</label>
+                    <input type="text" id="scannedAddress" readonly>
+                </div>
+                <button class="btn btn-primary btn-full" onclick="useScanResult()">使用此地址发送</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div id="exportModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>导出私钥</h2>
+                <button class="close-btn" onclick="hideModal('exportModal')">&times;</button>
+            </div>
+            <div class="warning-box">
+                <p>⚠️ 私钥是访问您资金的唯一凭证。请勿与任何人分享，不要在网上发布或截图！</p>
+            </div>
+            <div class="mnemonic-display" id="privateKeyDisplay" style="word-break: break-all;"></div>
+            <button class="btn btn-secondary btn-full" onclick="copyPrivateKey()">复制私钥</button>
+        </div>
+    </div>
+
+    <!-- Add NFT Contract Modal -->
+    <div id="addNftModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>添加 NFT 合约</h2>
+                <button class="close-btn" onclick="hideModal('addNftModal')">&times;</button>
+            </div>
+            <div id="addNftAlert"></div>
+            <div class="form-group">
+                <label>NFT 合约地址 (ERC-721)</label>
+                <input type="text" id="nftContractAddress" placeholder="0x...">
+            </div>
+            <div class="form-group">
+                <label>合约名称 (可选)</label>
+                <input type="text" id="nftContractName" placeholder="My NFT Collection">
+            </div>
+            <button class="btn btn-nft btn-full" onclick="addNftContract()">添加合约</button>
+        </div>
+    </div>
+
+    <!-- NFT Detail Modal -->
+    <div id="nftDetailModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>NFT 详情</h2>
+                <button class="close-btn" onclick="hideModal('nftDetailModal')">&times;</button>
+            </div>
+            <div class="nft-detail-image" id="nftDetailImage">
+                <span style="font-size: 64px;">🖼️</span>
+            </div>
+            <div class="nft-detail-title" id="nftDetailTitle">NFT Name</div>
+            <div class="nft-detail-collection" id="nftDetailCollection">Collection Name</div>
+            <div class="nft-attribute">
+                <span class="nft-attribute-label">Token ID</span>
+                <span class="nft-attribute-value" id="nftDetailTokenId">#0</span>
+            </div>
+            <div class="nft-attribute">
+                <span class="nft-attribute-label">合约地址</span>
+                <span class="nft-attribute-value" id="nftDetailContract" style="font-size: 11px;">0x...</span>
+            </div>
+            <button class="btn btn-primary btn-full" style="margin-top: 20px;" onclick="showTransferNftModal()">转移 NFT</button>
+        </div>
+    </div>
+
+    <!-- Transfer NFT Modal -->
+    <div id="transferNftModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>转移 NFT</h2>
+                <button class="close-btn" onclick="hideModal('transferNftModal')">&times;</button>
+            </div>
+            <div id="transferNftAlert"></div>
+            <div class="nft-attribute" style="margin-bottom: 20px;">
+                <span class="nft-attribute-label">NFT</span>
+                <span class="nft-attribute-value" id="transferNftName">NFT #0</span>
+            </div>
+            <div class="form-group">
+                <label>接收地址</label>
+                <input type="text" id="transferNftTo" placeholder="0x...">
+            </div>
+            <button class="btn btn-primary btn-full" id="transferNftBtn" onclick="transferNft()">确认转移</button>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const RPC_URL = 'https://rpc.codecoinx.cc';
+        const CHAIN_ID = 12511;
+        const CURRENCY_SYMBOL = 'CCX';
+
+        // ERC-721 ABI (minimal)
+        const ERC721_ABI = [
+            'function name() view returns (string)',
+            'function symbol() view returns (string)',
+            'function balanceOf(address owner) view returns (uint256)',
+            'function ownerOf(uint256 tokenId) view returns (address)',
+            'function tokenOfOwnerByIndex(address owner, uint256 index) view returns (uint256)',
+            'function tokenURI(uint256 tokenId) view returns (string)',
+            'function safeTransferFrom(address from, address to, uint256 tokenId)',
+            'function transferFrom(address from, address to, uint256 tokenId)',
+            'function supportsInterface(bytes4 interfaceId) view returns (bool)'
+        ];
+
+        // State
+        let provider = null;
+        let wallet = null;
+        let currentMnemonic = null;
+        let nftContracts = [];
+        let currentNft = null;
+        let qrcode = null;
+        let videoStream = null;
+        let scanAnimationId = null;
+        let scanMode = 'normal'; // 'normal' or 'send'
+
+        // Initialize provider
+        async function initProvider() {
+            try {
+                provider = new ethers.JsonRpcProvider(RPC_URL, {
+                    chainId: CHAIN_ID,
+                    name: 'CodeCoinX'
+                });
+                console.log('Provider initialized');
+            } catch (error) {
+                console.error('Failed to initialize provider:', error);
+            }
+        }
+
+        // Create new wallet
+        async function createNewWallet() {
+            try {
+                const randomWallet = ethers.Wallet.createRandom();
+                currentMnemonic = randomWallet.mnemonic.phrase;
+                document.getElementById('mnemonicDisplay').textContent = currentMnemonic;
+                document.getElementById('createStep1').classList.add('hidden');
+                document.getElementById('createStep2').classList.remove('hidden');
+            } catch (error) {
+                alert('创建钱包失败: ' + error.message);
+            }
+        }
+
+        // Confirm mnemonic and activate wallet
+        function confirmMnemonic() {
+            if (currentMnemonic) {
+                wallet = ethers.Wallet.fromPhrase(currentMnemonic, provider);
+                activateWallet();
+                hideModal('createModal');
+                document.getElementById('createStep1').classList.remove('hidden');
+                document.getElementById('createStep2').classList.add('hidden');
+                currentMnemonic = null;
+            }
+        }
+
+        // Import from mnemonic
+        function importFromMnemonic() {
+            const mnemonic = document.getElementById('importMnemonicInput').value.trim();
+            if (!mnemonic) {
+                alert('请输入助记词');
+                return;
+            }
+            try {
+                wallet = ethers.Wallet.fromPhrase(mnemonic, provider);
+                activateWallet();
+                hideModal('importModal');
+                document.getElementById('importMnemonicInput').value = '';
+            } catch (error) {
+                alert('无效的助记词: ' + error.message);
+            }
+        }
+
+        // Import from private key
+        function importFromPrivateKey() {
+            let privateKey = document.getElementById('importPrivateKeyInput').value.trim();
+            if (!privateKey) {
+                alert('请输入私钥');
+                return;
+            }
+            if (!privateKey.startsWith('0x')) {
+                privateKey = '0x' + privateKey;
+            }
+            try {
+                wallet = new ethers.Wallet(privateKey, provider);
+                activateWallet();
+                hideModal('importModal');
+                document.getElementById('importPrivateKeyInput').value = '';
+            } catch (error) {
+                alert('无效的私钥: ' + error.message);
+            }
+        }
+
+        // Activate wallet UI
+        function activateWallet() {
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            document.getElementById('walletScreen').classList.remove('hidden');
+            document.getElementById('addressDisplay').textContent = wallet.address;
+            document.getElementById('privateKeyDisplay').textContent = wallet.privateKey;
+            refreshBalance();
+            loadNftContracts();
+            localStorage.setItem('walletPrivateKey', wallet.privateKey);
+        }
+
+        // Refresh balance
+        async function refreshBalance() {
+            if (!wallet || !provider) return;
+            try {
+                const balance = await provider.getBalance(wallet.address);
+                const formatted = ethers.formatEther(balance);
+                document.getElementById('balanceDisplay').textContent = parseFloat(formatted).toFixed(4);
+            } catch (error) {
+                console.error('Failed to get balance:', error);
+                document.getElementById('balanceDisplay').textContent = '错误';
+            }
+        }
+
+        // Send transaction
+        async function sendTransaction() {
+            const toAddress = document.getElementById('sendToAddress').value.trim();
+            const amount = document.getElementById('sendAmount').value;
+            const alertDiv = document.getElementById('sendAlert');
+
+            if (!toAddress || !amount) {
+                showAlert(alertDiv, '请填写所有字段', 'error');
+                return;
+            }
+
+            if (!ethers.isAddress(toAddress)) {
+                showAlert(alertDiv, '无效的接收地址', 'error');
+                return;
+            }
+
+            const sendBtn = document.getElementById('sendBtn');
+            sendBtn.disabled = true;
+            sendBtn.textContent = '发送中...';
+
+            try {
+                const tx = await wallet.sendTransaction({
+                    to: toAddress,
+                    value: ethers.parseEther(amount)
+                });
+
+                showAlert(alertDiv, '交易已发送，等待确认...', 'success');
+                await tx.wait();
+                showAlert(alertDiv, `交易成功！Hash: ${tx.hash.slice(0, 20)}...`, 'success');
+                
+                document.getElementById('sendToAddress').value = '';
+                document.getElementById('sendAmount').value = '';
+                refreshBalance();
+            } catch (error) {
+                showAlert(alertDiv, '发送失败: ' + error.message, 'error');
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.textContent = '确认发送';
+            }
+        }
+
+        // Show alert
+        function showAlert(element, message, type) {
+            element.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+        }
+
+        // Copy address
+        function copyAddress() {
+            if (wallet) {
+                navigator.clipboard.writeText(wallet.address);
+                alert('地址已复制');
+            }
+        }
+
+        // Copy private key
+        function copyPrivateKey() {
+            if (wallet) {
+                navigator.clipboard.writeText(wallet.privateKey);
+                alert('私钥已复制');
+            }
+        }
+
+        // Disconnect wallet
+        function disconnectWallet() {
+            if (confirm('确定要退出钱包吗？请确保已备份私钥或助记词。')) {
+                localStorage.removeItem('walletPrivateKey');
+                wallet = null;
+                document.getElementById('welcomeScreen').classList.remove('hidden');
+                document.getElementById('walletScreen').classList.add('hidden');
+            }
+        }
+
+        // Switch import tab
+        function switchImportTab(tab) {
+            const tabs = document.querySelectorAll('.tab-btn');
+            tabs.forEach(t => t.classList.remove('active'));
+            
+            if (tab === 'mnemonic') {
+                tabs[0].classList.add('active');
+                document.getElementById('importMnemonic').classList.remove('hidden');
+                document.getElementById('importPrivateKey').classList.add('hidden');
+            } else {
+                tabs[1].classList.add('active');
+                document.getElementById('importMnemonic').classList.add('hidden');
+                document.getElementById('importPrivateKey').classList.remove('hidden');
+            }
+        }
+
+        // Switch main tab
+        function switchMainTab(tab) {
+            const tabs = document.querySelectorAll('.main-tab');
+            tabs.forEach(t => t.classList.remove('active'));
+            
+            if (tab === 'wallet') {
+                tabs[0].classList.add('active');
+                document.getElementById('walletTabContent').classList.remove('hidden');
+                document.getElementById('nftTabContent').classList.add('hidden');
+            } else {
+                tabs[1].classList.add('active');
+                document.getElementById('walletTabContent').classList.add('hidden');
+                document.getElementById('nftTabContent').classList.remove('hidden');
+            }
+        }
+
+        // Modal functions
+        function showModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+
+        function hideModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        // Close modal on outside click
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    if (modal.id === 'scanModal') {
+                        closeScanModal();
+                    } else {
+                        modal.classList.remove('active');
+                    }
+                }
+            });
+        });
+
+        // ==================== QR Code Functions ====================
+
+        // Show receive modal with QR code
+        function showReceiveModal() {
+            if (!wallet) return;
+            
+            const qrContainer = document.getElementById('qrcodeDisplay');
+            qrContainer.innerHTML = '';
+            
+            // Generate QR code
+            qrcode = new QRCode(qrContainer, {
+                text: wallet.address,
+                width: 200,
+                height: 200,
+                colorDark: '#1a1a2e',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            
+            document.getElementById('receiveAddressDisplay').textContent = wallet.address;
+            showModal('receiveModal');
+        }
+
+        // Show scan modal
+        function showScanModal() {
+            scanMode = 'normal';
+            startScanner();
+        }
+
+        // Scan for send (from send modal)
+        function scanForSend() {
+            scanMode = 'send';
+            hideModal('sendModal');
+            startScanner();
+        }
+
+        // Start scanner
+        async function startScanner() {
+            const video = document.getElementById('scannerVideo');
+            const canvas = document.getElementById('scannerCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            document.getElementById('scanResult').classList.add('hidden');
+            document.getElementById('scanAlert').innerHTML = '';
+            
+            showModal('scanModal');
+
+            try {
+                videoStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' }
+                });
+                
+                video.srcObject = videoStream;
+                video.play();
+
+                video.onloadedmetadata = () => {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    scanQRCode(video, canvas, ctx);
+                };
+            } catch (error) {
+                showAlert(document.getElementById('scanAlert'), '无法访问摄像头: ' + error.message, 'error');
+            }
+        }
+
+        // Scan QR code from video
+        function scanQRCode(video, canvas, ctx) {
+            if (!videoStream) return;
+
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            
+            const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                inversionAttempts: 'dontInvert'
+            });
+
+            if (code) {
+                const scannedText = code.data;
+                
+                // Check if it's a valid Ethereum address
+                let address = scannedText;
+                
+                // Handle ethereum: URI format
+                if (scannedText.startsWith('ethereum:')) {
+                    address = scannedText.replace('ethereum:', '').split('@')[0].split('?')[0];
+                }
+                
+                if (ethers.isAddress(address)) {
+                    document.getElementById('scannedAddress').value = address;
+                    document.getElementById('scanResult').classList.remove('hidden');
+                    showAlert(document.getElementById('scanAlert'), '扫描成功！', 'success');
+                    stopScanner();
+                    return;
+                }
+            }
+
+            scanAnimationId = requestAnimationFrame(() => scanQRCode(video, canvas, ctx));
+        }
+
+        // Stop scanner
+        function stopScanner() {
+            if (scanAnimationId) {
+                cancelAnimationFrame(scanAnimationId);
+                scanAnimationId = null;
+            }
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+        }
+
+        // Close scan modal
+        function closeScanModal() {
+            stopScanner();
+            hideModal('scanModal');
+        }
+
+        // Use scan result
+        function useScanResult() {
+            const address = document.getElementById('scannedAddress').value;
+            closeScanModal();
+            
+            if (scanMode === 'send') {
+                document.getElementById('sendToAddress').value = address;
+                showModal('sendModal');
+            } else {
+                document.getElementById('sendToAddress').value = address;
+                showModal('sendModal');
+            }
+        }
+
+        // ==================== NFT Functions ====================
+
+        // Load NFT contracts from localStorage
+        function loadNftContracts() {
+            const saved = localStorage.getItem('nftContracts');
+            if (saved) {
+                nftContracts = JSON.parse(saved);
+            }
+            renderContractList();
+            refreshAllNFTs();
+        }
+
+        // Save NFT contracts to localStorage
+        function saveNftContracts() {
+            localStorage.setItem('nftContracts', JSON.stringify(nftContracts));
+        }
+
+        // Add NFT contract
+        async function addNftContract() {
+            const address = document.getElementById('nftContractAddress').value.trim();
+            let name = document.getElementById('nftContractName').value.trim();
+            const alertDiv = document.getElementById('addNftAlert');
+
+            if (!address) {
+                showAlert(alertDiv, '请输入合约地址', 'error');
+                return;
+            }
+
+            if (!ethers.isAddress(address)) {
+                showAlert(alertDiv, '无效的合约地址', 'error');
+                return;
+            }
+
+            if (nftContracts.find(c => c.address.toLowerCase() === address.toLowerCase())) {
+                showAlert(alertDiv, '该合约已添加', 'error');
+                return;
+            }
+
+            try {
+                if (!name) {
+                    const contract = new ethers.Contract(address, ERC721_ABI, provider);
+                    try {
+                        name = await contract.name();
+                    } catch {
+                        name = `NFT ${address.slice(0, 8)}...`;
+                    }
+                }
+
+                nftContracts.push({ address, name });
+                saveNftContracts();
+                renderContractList();
+                
+                document.getElementById('nftContractAddress').value = '';
+                document.getElementById('nftContractName').value = '';
+                hideModal('addNftModal');
+                
+                refreshAllNFTs();
+            } catch (error) {
+                showAlert(alertDiv, '添加失败: ' + error.message, 'error');
+            }
+        }
+
+        // Remove NFT contract
+        function removeNftContract(address) {
+            if (confirm('确定要移除这个 NFT 合约吗？')) {
+                nftContracts = nftContracts.filter(c => c.address.toLowerCase() !== address.toLowerCase());
+                saveNftContracts();
+                renderContractList();
+                refreshAllNFTs();
+            }
+        }
+
+        // Render contract list
+        function renderContractList() {
+            const container = document.getElementById('contractList');
+            if (nftContracts.length === 0) {
+                container.innerHTML = '<p style="color: #94a3b8; font-size: 13px; text-align: center;">暂无已添加的合约</p>';
+                return;
+            }
+
+            container.innerHTML = nftContracts.map(c => `
+                <div class="contract-item">
+                    <div class="contract-info">
+                        <div class="contract-name">${c.name}</div>
+                        <div class="contract-address">${c.address}</div>
+                    </div>
+                    <button class="copy-btn" onclick="removeNftContract('${c.address}')" style="background: rgba(239, 68, 68, 0.3);">移除</button>
+                </div>
+            `).join('');
+        }
+
+        // Refresh all NFTs
+        async function refreshAllNFTs() {
+            if (!wallet || nftContracts.length === 0) {
+                renderNftList([]);
+                return;
+            }
+
+            const nftListDiv = document.getElementById('nftList');
+            nftListDiv.innerHTML = '<div class="loading-spinner"><div class="spinner"></div></div>';
+
+            const allNfts = [];
+
+            for (const contractInfo of nftContracts) {
+                try {
+                    const contract = new ethers.Contract(contractInfo.address, ERC721_ABI, provider);
+                    const balance = await contract.balanceOf(wallet.address);
+                    const count = Number(balance);
+
+                    for (let i = 0; i < count && i < 50; i++) {
+                        try {
+                            const tokenId = await contract.tokenOfOwnerByIndex(wallet.address, i);
+                            let metadata = { name: `${contractInfo.name} #${tokenId}`, image: null };
+                            
+                            try {
+                                const uri = await contract.tokenURI(tokenId);
+                                if (uri) {
+                                    let metadataUrl = uri;
+                                    if (uri.startsWith('ipfs://')) {
+                                        metadataUrl = uri.replace('ipfs://', 'https://ipfs.io/ipfs/');
+                                    }
+                                    
+                                    try {
+                                        const response = await fetch(metadataUrl);
+                                        const json = await response.json();
+                                        if (json.name) metadata.name = json.name;
+                                        if (json.image) {
+                                            metadata.image = json.image.startsWith('ipfs://') 
+                                                ? json.image.replace('ipfs://', 'https://ipfs.io/ipfs/')
+                                                : json.image;
+                                        }
+                                    } catch {}
+                                }
+                            } catch {}
+
+                            allNfts.push({
+                                contractAddress: contractInfo.address,
+                                contractName: contractInfo.name,
+                                tokenId: tokenId.toString(),
+                                name: metadata.name,
+                                image: metadata.image
+                            });
+                        } catch {
+                            break;
+                        }
+                    }
+                } catch (error) {
+                    console.error(`Error fetching NFTs from ${contractInfo.name}:`, error);
+                }
+            }
+
+            renderNftList(allNfts);
+        }
+
+        // Render NFT list
+        function renderNftList(nfts) {
+            const container = document.getElementById('nftList');
+            
+            if (nfts.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <path d="M21 15l-5-5L5 21"/>
+                        </svg>
+                        <p>暂无 NFT</p>
+                        <p style="font-size: 12px;">添加 NFT 合约地址来查看您的收藏</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="nft-grid">
+                    ${nfts.map(nft => `
+                        <div class="nft-card" onclick="showNftDetail('${nft.contractAddress}', '${nft.tokenId}', '${encodeURIComponent(nft.name)}', '${encodeURIComponent(nft.image || '')}', '${encodeURIComponent(nft.contractName)}')">
+                            <div class="nft-image">
+                                ${nft.image 
+                                    ? `<img src="${nft.image}" alt="${nft.name}" onerror="this.parentElement.innerHTML='🖼️'">`
+                                    : '🖼️'
+                                }
+                            </div>
+                            <div class="nft-info">
+                                <div class="nft-name">${nft.name}</div>
+                                <div class="nft-id">#${nft.tokenId}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // Show NFT detail
+        function showNftDetail(contractAddress, tokenId, name, image, contractName) {
+            currentNft = { contractAddress, tokenId };
+            
+            document.getElementById('nftDetailTitle').textContent = decodeURIComponent(name);
+            document.getElementById('nftDetailCollection').textContent = decodeURIComponent(contractName);
+            document.getElementById('nftDetailTokenId').textContent = `#${tokenId}`;
+            document.getElementById('nftDetailContract').textContent = contractAddress;
+            
+            const imageDiv = document.getElementById('nftDetailImage');
+            const decodedImage = decodeURIComponent(image);
+            if (decodedImage) {
+                imageDiv.innerHTML = `<img src="${decodedImage}" alt="NFT" onerror="this.parentElement.innerHTML='<span style=\\'font-size: 64px;\\'>🖼️</span>'">`; 
+            } else {
+                imageDiv.innerHTML = '<span style="font-size: 64px;">🖼️</span>';
+            }
+            
+            showModal('nftDetailModal');
+        }
+
+        // Show transfer NFT modal
+        function showTransferNftModal() {
+            if (!currentNft) return;
+            document.getElementById('transferNftName').textContent = `${document.getElementById('nftDetailTitle').textContent} #${currentNft.tokenId}`;
+            document.getElementById('transferNftTo').value = '';
+            document.getElementById('transferNftAlert').innerHTML = '';
+            hideModal('nftDetailModal');
+            showModal('transferNftModal');
+        }
+
+        // Transfer NFT
+        async function transferNft() {
+            if (!currentNft || !wallet) return;
+
+            const toAddress = document.getElementById('transferNftTo').value.trim();
+            const alertDiv = document.getElementById('transferNftAlert');
+
+            if (!toAddress) {
+                showAlert(alertDiv, '请输入接收地址', 'error');
+                return;
+            }
+
+            if (!ethers.isAddress(toAddress)) {
+                showAlert(alertDiv, '无效的接收地址', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('transferNftBtn');
+            btn.disabled = true;
+            btn.textContent = '转移中...';
+
+            try {
+                const contract = new ethers.Contract(currentNft.contractAddress, ERC721_ABI, wallet);
+                const tx = await contract.transferFrom(wallet.address, toAddress, currentNft.tokenId);
+                
+                showAlert(alertDiv, '交易已发送，等待确认...', 'success');
+                await tx.wait();
+                showAlert(alertDiv, '转移成功！', 'success');
+                
+                setTimeout(() => {
+                    hideModal('transferNftModal');
+                    refreshAllNFTs();
+                }, 1500);
+            } catch (error) {
+                showAlert(alertDiv, '转移失败: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '确认转移';
+            }
+        }
+
+        // Auto-load wallet from localStorage
+        async function autoLoadWallet() {
+            const savedKey = localStorage.getItem('walletPrivateKey');
+            if (savedKey) {
+                try {
+                    wallet = new ethers.Wallet(savedKey, provider);
+                    activateWallet();
+                } catch (error) {
+                    localStorage.removeItem('walletPrivateKey');
+                }
+            }
+        }
+
+        // Initialize on load
+        window.onload = async () => {
+            await initProvider();
+            await autoLoadWallet();
+            
+            // Register Service Worker for PWA
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker registered'))
+                    .catch(err => console.log('Service Worker registration failed:', err));
+            }
+        };
+    </script>
+</body>
+</html>
